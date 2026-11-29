@@ -1,4 +1,4 @@
-const CACHE_NAME = "honorquaint-quote-v7";
+const CACHE_NAME = "honorquaint-quote-v8";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",

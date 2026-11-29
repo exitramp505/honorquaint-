@@ -256,7 +256,7 @@
 
     <div class="meta">
       <span id="priceStatus">Waiting for price...</span><br />
-      Auto-refresh <span id="refreshCountdown">60</span>s
+      <span id="refreshInfo">Auto-refresh <span id="refreshCountdown">60</span>s</span>
     </div>
 
     <div class="btnbar">
@@ -296,9 +296,7 @@
         LTC:'XLTCZUSD',
         SOL:'SOLUSD',
         XMR:'XXMRZUSD',
-        ETH:'XETHZUSD',
-        USDT:'USDTZUSD',
-        USDC:'USDCUSD'
+        ETH:'XETHZUSD'
       };
 
       let countdown = 60;
@@ -402,13 +400,13 @@
       }
 
       function calc(){
-        const spot = parseFloat($('spot').value) || 0;
+        const asset = $('assetSel').value;
+        const spot = (asset === 'USDT' || asset === 'USDC') ? 1 : (parseFloat($('spot').value) || 0);
         const up = parseFloat($('upcharge').value) || 0;
         const fee = parseFloat($('txfee').value) || 0;
         const { side, isUsdInput } = getModeState();
         const usd = sumInputs('.usd-amount');
         const btc = sumInputs('.asset-amount');
-        const asset= $('assetSel').value;
 
         $('usdTotal').textContent = usd.toFixed(2);
         $('assetTotal').textContent = fmtAsset(btc, asset);
@@ -522,13 +520,29 @@
       async function fetchAsset(){
         const asset = $('assetSel').value;
         const s = $('priceStatus');
+        const fixedDollarRate = asset === 'USDT' || asset === 'USDC';
+
+        $('spot').readOnly = fixedDollarRate;
+        $('refreshInfo').style.display = fixedDollarRate ? 'none' : 'inline';
+
+        if (fixedDollarRate){
+          $('spot').value = '1.00';
+          s.textContent = `${asset} fixed at $1.00 • no Kraken lookup`;
+          calc();
+          return;
+        }
+
         s.textContent = `Fetching ${asset}…`;
         try{
           const price = await fetchPrice(asset);
+          // Ignore responses for a different asset selected during the request.
+          if ($('assetSel').value !== asset) return;
+          if (!Number.isFinite(price) || price <= 0) throw new Error('Invalid price');
           $('spot').value = price.toFixed(2);
-          s.textContent = `${asset} updated • $${price.toFixed(2)}`;
+          s.textContent = `${asset} updated • ${price.toFixed(2)}`;
           calc();
         }catch(e){
+          if ($('assetSel').value !== asset) return;
           s.textContent = 'Fetch failed';
           calc();
         }
